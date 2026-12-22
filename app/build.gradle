@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+
+def signingFile = rootProject.file("keystore.properties")
+def keys = new Properties()
+if (signingFile.exists()) { signingFile.withInputStream { keys.load(it) } }
+def keyPath = System.getenv("ANDROID_KEYSTORE_PATH") ?: keys.getProperty("storeFile")
+def storePass = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: keys.getProperty("storePassword")
+def aliasName = System.getenv("ANDROID_KEY_ALIAS") ?: keys.getProperty("keyAlias")
+def keyPass = System.getenv("ANDROID_KEY_PASSWORD") ?: keys.getProperty("keyPassword")
+def canSign = keyPath && storePass && aliasName && keyPass
+
+android {
+    namespace 'site.misticore.clasharena'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'site.misticore.clasharena'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    if (canSign) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(keyPath)
+                storePassword storePass
+                keyAlias aliasName
+                keyPassword keyPass
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.test'; versionNameSuffix '-test' }
+        release {
+            minifyEnabled false
+            if (canSign) { signingConfig signingConfigs.release }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
